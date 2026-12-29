@@ -1,4 +1,4 @@
-const CACHE_NAME = 'xau-desk-bw-v4';
+const CACHE_NAME = 'xau-desk-bw-v5';
 const SHELL_ASSETS = [
   './',
   './index.html',
@@ -26,20 +26,22 @@ self.addEventListener('activate', (event) => {
   self.clients.claim();
 });
 
+// Network-first so updates always land immediately on iPhone Safari without clearing cache
 self.addEventListener('fetch', (event) => {
   const req = event.request;
-  // Always hit network first for live API endpoints
-  if (req.url.includes('/api/')) {
-    event.respondWith(fetch(req).catch(() => new Response(JSON.stringify({ offline: true }), {
-      headers: { 'Content-Type': 'application/json' }
-    })));
+  if (req.method !== 'GET') return;
+  const url = req.url;
+  // Never cache live market API requests
+  if (url.includes('/api/') || url.includes('binance') || url.includes('kraken')) {
     return;
   }
   event.respondWith(
-    caches.match(req).then((cached) => cached || fetch(req).then((res) => {
-      const copy = res.clone();
-      caches.open(CACHE_NAME).then((cache) => cache.put(req, copy));
-      return res;
-    }).catch(() => caches.match('./index.html')))
+    fetch(req)
+      .then((res) => {
+        const copy = res.clone();
+        caches.open(CACHE_NAME).then((cache) => cache.put(req, copy));
+        return res;
+      })
+      .catch(() => caches.match(req).then((cached) => cached || caches.match('./index.html')))
   );
 });

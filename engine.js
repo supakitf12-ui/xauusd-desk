@@ -3,11 +3,9 @@
  * Runs 100% inside iPhone 13 Safari / any browser — NO PC, NO server, NO API keys, FREE.
  */
 window.XAUEngine = (() => {
-  const ENDPOINTS = [
-    "https://data-api.binance.vision/api/v3/klines",
-    "https://api.binance.com/api/v3/klines"
-  ];
-  const SYMBOL = "PAXGUSDT";
+  const BINANCE_VISION = "https://data-api.binance.vision/api/v3/klines";
+  const KRAKEN_OHLC = "https://api.kraken.com/0/public/OHLC";
+  const KRAKEN_INTERVAL = { "5m": 5, "15m": 15, "1h": 60, "4h": 240 };
 
   async function fetchWithTimeout(url, ms = 7000) {
     const ctrl = new AbortController();
@@ -21,26 +19,51 @@ window.XAUEngine = (() => {
     }
   }
 
+  async function fetchBinance(interval, limit = 250) {
+    const url = `${BINANCE_VISION}?symbol=PAXGUSDT&interval=${interval}&limit=${limit}`;
+    const rows = await fetchWithTimeout(url);
+    return {
+      source: "LIVE_BINANCE_PAXGUSDT",
+      bars: rows.map((r) => ({
+        ts: r[0],
+        timestamp: new Date(r[0]).toISOString(),
+        open: parseFloat(r[1]),
+        high: parseFloat(r[2]),
+        low: parseFloat(r[3]),
+        close: parseFloat(r[4]),
+        volume: parseFloat(r[5])
+      }))
+    };
+  }
+
+  async function fetchKraken(interval, limit = 250) {
+    const kInt = KRAKEN_INTERVAL[interval] || 5;
+    const url = `${KRAKEN_OHLC}?pair=PAXGUSD&interval=${kInt}`;
+    const data = await fetchWithTimeout(url, 8000);
+    if (!data || !data.result) throw new Error("Kraken bad payload");
+    const pairKey = Object.keys(data.result).find((k) => k !== "last");
+    if (!pairKey) throw new Error("Kraken missing pair");
+    const rows = data.result[pairKey].slice(-limit);
+    return {
+      source: "LIVE_KRAKEN_PAXGUSD",
+      bars: rows.map((r) => ({
+        ts: r[0] * 1000,
+        timestamp: new Date(r[0] * 1000).toISOString(),
+        open: parseFloat(r[1]),
+        high: parseFloat(r[2]),
+        low: parseFloat(r[3]),
+        close: parseFloat(r[4]),
+        volume: parseFloat(r[6])
+      }))
+    };
+  }
+
   async function fetchKlines(interval, limit = 250) {
-    let lastErr = null;
-    for (const base of ENDPOINTS) {
-      try {
-        const url = `${base}?symbol=${SYMBOL}&interval=${interval}&limit=${limit}`;
-        const rows = await fetchWithTimeout(url);
-        return rows.map((r) => ({
-          ts: r[0],
-          timestamp: new Date(r[0]).toISOString(),
-          open: parseFloat(r[1]),
-          high: parseFloat(r[2]),
-          low: parseFloat(r[3]),
-          close: parseFloat(r[4]),
-          volume: parseFloat(r[5])
-        }));
-      } catch (err) {
-        lastErr = err;
-      }
+    try {
+      return await fetchBinance(interval, limit);
+    } catch (_) {
+      return await fetchKraken(interval, limit);
     }
-    throw lastErr || new Error(`Failed to fetch ${interval}`);
   }
 
   function ema(values, period) {
@@ -191,13 +214,14 @@ window.XAUEngine = (() => {
   }
 
   async function scanLive(accountSize = 10000, riskPct = 0.5) {
-    // Use 4 parallel read-only requests directly from iPhone Safari
-    const [b5, b15, b1h, b4h] = await Promise.all([
+    const [r5, r15, r1h, r4h] = await Promise.all([
       fetchKlines("5m", 500),
       fetchKlines("15m", 250),
       fetchKlines("1h", 200),
       fetchKlines("4h", 160)
     ]);
+    const b5 = r5.bars, b15 = r15.bars, b1h = r1h.bars, b4h = r4h.bars;
+    const origin = r5.source;
 
     const c5 = b5.map((b) => b.close);
     const c15 = b15.map((b) => b.close);
@@ -260,13 +284,13 @@ window.XAUEngine = (() => {
 
     return {
       generated_utc: new Date().toISOString(),
-      origin: "LIVE_PAXGUSDT_BROWSER",
+      origin,
       kill_active: false,
       backtest: runBacktest5m(b5, b15, b1h, b4h),
       latest: {
         symbol: "XAUUSD",
         timestamp_utc: b5[b5.length - 1].timestamp,
-        data_origin: "LIVE_PAXGUSDT_BROWSER",
+        data_origin: origin,
         action,
         setup_score: score,
         entry_price: Number(livePrice.toFixed(2)),

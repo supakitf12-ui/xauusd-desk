@@ -255,8 +255,14 @@
     $("mtf-15m").textContent = String(latest.zone_15m || "WAITING").split(" (")[0];
     $("mtf-15m-sub").textContent = latest.ema20_15m ? `EMA20 zone: $${Number(latest.ema20_15m).toFixed(2)}` : "Value zone near EMA20";
     $("mtf-5m").textContent = latest.action === "HOLD" ? "NO TRIGGER" : "CONFIRMED";
-    $("sig-origin").textContent = String(state.data.origin || latest.data_origin || "OFFLINE").replace("_GOLD_PROXY", "");
-    $("sig-updated").textContent = latest.timestamp_utc ? `Bar: ${latest.timestamp_utc.replace("T", " ").slice(0, 16)} UTC` : "Local snapshot";
+    const rawOrigin = String(state.data.origin || latest.data_origin || "OFFLINE");
+    const shortOrigin = rawOrigin.includes("BINANCE") ? "LIVE · BINANCE" : rawOrigin.includes("KRAKEN") ? "LIVE · KRAKEN" : rawOrigin;
+    $("sig-origin").textContent = shortOrigin;
+    if (state.lastScanIct) {
+      $("sig-updated").textContent = `Scanned: ${state.lastScanIct} ICT`;
+    } else {
+      $("sig-updated").textContent = latest.timestamp_utc ? `Bar: ${latest.timestamp_utc.replace("T", " ").slice(0, 16)} UTC` : "Tap Scan Now for live price";
+    }
 
     $("stat-origin").textContent = state.data.origin || "SIMULATED";
     $("stat-wr").textContent = `${Number(bt.win_rate_pct || 0).toFixed(2)}%`;
@@ -430,9 +436,11 @@
       if (window.XAUEngine && typeof window.XAUEngine.scanLive === "function") {
         const liveData = await window.XAUEngine.scanLive(state.equity, state.riskPct);
         state.data = { ...DEFAULT_DATA, ...liveData, kill_active: state.kill };
+        const ictNow = getICTParts();
+        state.lastScanIct = `${ictNow.hhmm}:${String(ictNow.s).padStart(2, "0")}`;
         pushHistory(liveData.latest);
         render();
-        toast(isAuto ? "Live 5m scan updated" : "Live gold data updated");
+        toast(isAuto ? "Live 5m scan updated" : `Live: $${Number(liveData.latest.entry_price).toFixed(2)} (${liveData.latest.action})`);
         return;
       }
       if (isLocalServer) {
