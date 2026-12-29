@@ -3,23 +3,44 @@
  * Runs 100% inside iPhone 13 Safari / any browser — NO PC, NO server, NO API keys, FREE.
  */
 window.XAUEngine = (() => {
-  const BINANCE_BASE = "https://api.binance.com/api/v3/klines";
+  const ENDPOINTS = [
+    "https://data-api.binance.vision/api/v3/klines",
+    "https://api.binance.com/api/v3/klines"
+  ];
   const SYMBOL = "PAXGUSDT";
 
+  async function fetchWithTimeout(url, ms = 7000) {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), ms);
+    try {
+      const res = await fetch(url, { cache: "no-store", signal: ctrl.signal });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      return await res.json();
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
   async function fetchKlines(interval, limit = 250) {
-    const url = `${BINANCE_BASE}?symbol=${SYMBOL}&interval=${interval}&limit=${limit}`;
-    const res = await fetch(url, { cache: "no-store" });
-    if (!res.ok) throw new Error(`HTTP ${res.status} on ${interval}`);
-    const rows = await res.json();
-    return rows.map((r) => ({
-      ts: r[0],
-      timestamp: new Date(r[0]).toISOString(),
-      open: parseFloat(r[1]),
-      high: parseFloat(r[2]),
-      low: parseFloat(r[3]),
-      close: parseFloat(r[4]),
-      volume: parseFloat(r[5])
-    }));
+    let lastErr = null;
+    for (const base of ENDPOINTS) {
+      try {
+        const url = `${base}?symbol=${SYMBOL}&interval=${interval}&limit=${limit}`;
+        const rows = await fetchWithTimeout(url);
+        return rows.map((r) => ({
+          ts: r[0],
+          timestamp: new Date(r[0]).toISOString(),
+          open: parseFloat(r[1]),
+          high: parseFloat(r[2]),
+          low: parseFloat(r[3]),
+          close: parseFloat(r[4]),
+          volume: parseFloat(r[5])
+        }));
+      } catch (err) {
+        lastErr = err;
+      }
+    }
+    throw lastErr || new Error(`Failed to fetch ${interval}`);
   }
 
   function ema(values, period) {

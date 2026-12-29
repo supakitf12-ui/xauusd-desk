@@ -50,13 +50,37 @@
     ]
   };
 
+  function storageGet(key, fallback) {
+    try {
+      const val = localStorage.getItem(key);
+      return val === null ? fallback : val;
+    } catch (_) {
+      return fallback;
+    }
+  }
+  function storageSet(key, value) {
+    try {
+      localStorage.setItem(key, value);
+    } catch (_) {}
+  }
+  function parseHistory() {
+    try {
+      const parsed = JSON.parse(storageGet("xau_history", "[]"));
+      return Array.isArray(parsed) ? parsed : [];
+    } catch (_) {
+      return [];
+    }
+  }
+
+  const isLocalServer = /^(localhost|127\.0\.0\.1|192\.168\.|10\.|172\.(1[6-9]|2\d|3[01])\.)/.test(location.hostname);
+
   let state = {
     data: DEFAULT_DATA,
-    kill: localStorage.getItem("xau_kill") === "1",
-    autoScan: localStorage.getItem("xau_autoscan") === "1",
-    equity: Number(localStorage.getItem("xau_equity")) || 10000,
-    riskPct: Number(localStorage.getItem("xau_risk_pct")) || 0.5,
-    history: JSON.parse(localStorage.getItem("xau_history") || "[]"),
+    kill: storageGet("xau_kill", "0") === "1",
+    autoScan: storageGet("xau_autoscan", "0") === "1",
+    equity: Number(storageGet("xau_equity", "10000")) || 10000,
+    riskPct: Number(storageGet("xau_risk_pct", "0.5")) || 0.5,
+    history: parseHistory(),
     lastCandleBucket: null
   };
 
@@ -360,18 +384,22 @@
 
   async function setKill(next) {
     state.kill = next;
-    localStorage.setItem("xau_kill", next ? "1" : "0");
-    try {
-      const res = await fetch("/api/kill", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ active: next })
-      });
-      if (res.ok) {
-        const json = await res.json();
-        state.data.kill_active = Boolean(json.kill_active);
-      }
-    } catch (_) {}
+    storageSet("xau_kill", next ? "1" : "0");
+    if (isLocalServer) {
+      try {
+        const res = await fetch("/api/kill", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ active: next })
+        });
+        if (res.ok) {
+          const json = await res.json();
+          state.data.kill_active = Boolean(json.kill_active);
+        }
+      } catch (_) {}
+    } else {
+      state.data.kill_active = next;
+    }
     render();
     toast(next ? "KILL switch activated" : "Desk resumed");
   }
@@ -399,31 +427,31 @@
     btn.disabled = true;
     btn.textContent = "Scanning...";
     try {
-      // 1. Serverless browser mode (works on iPhone 13 Safari, NO PC needed!)
       if (window.XAUEngine && typeof window.XAUEngine.scanLive === "function") {
         const liveData = await window.XAUEngine.scanLive(state.equity, state.riskPct);
         state.data = { ...DEFAULT_DATA, ...liveData, kill_active: state.kill };
         pushHistory(liveData.latest);
         render();
-        toast(isAuto ? "Live 5m scan updated" : "Live scan complete");
+        toast(isAuto ? "Live 5m scan updated" : "Live gold data updated");
         return;
       }
-      // 2. Optional PC server fallback
-      const res = await fetch("/api/scan", { method: "POST" });
-      if (res.ok) {
-        const json = await res.json();
-        if (!json.offline && json.latest) {
-          state.data = { ...DEFAULT_DATA, ...json };
-          state.kill = Boolean(json.kill_active);
-          pushHistory(json.latest);
-          render();
-          toast(isAuto ? "Auto-scan updated" : "Scan complete");
-          return;
+      if (isLocalServer) {
+        const res = await fetch("/api/scan", { method: "POST" });
+        if (res.ok) {
+          const json = await res.json();
+          if (!json.offline && json.latest) {
+            state.data = { ...DEFAULT_DATA, ...json };
+            state.kill = Boolean(json.kill_active);
+            pushHistory(json.latest);
+            render();
+            toast(isAuto ? "Auto-scan updated" : "Scan complete");
+            return;
+          }
         }
       }
-      toast("Offline snapshot");
-    } catch (_) {
-      toast("No internet — offline snapshot");
+      toast("Offline — showing sample data");
+    } catch (err) {
+      toast("Live feed blocked — check network/VPN");
     } finally {
       btn.disabled = false;
       btn.textContent = "Scan Now";
@@ -439,6 +467,7 @@
         render();
         return;
       }
+      if (!isLocalServer) return;
       const res = await fetch("/api/status");
       if (!res.ok) return;
       const json = await res.json();

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'xau-desk-bw-v3';
+const CACHE_NAME = 'xau-desk-bw-v4';
 const SHELL_ASSETS = [
   './',
   './index.html',
