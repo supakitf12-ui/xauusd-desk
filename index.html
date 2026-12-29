@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover" />
+  <meta name="description" content="Black-and-white iPhone 13 friendly manual signal-only trading desk for XAUUSD (4h/1h trend, 15m zone, 5m entry)." />
+  <meta name="theme-color" content="#ffffff" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="XAU Desk" />
+  <title>XAUUSD Signal Desk</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" href="./icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="./icons/icon-192.png" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="brand">
+          <div class="brand-mark">XU</div>
+          <div>
+            <div class="brand-name">XAUUSD Desk</div>
+            <div class="brand-sub" id="ict-clock">ICT --:--</div>
+          </div>
+        </div>
+
+        <nav class="desktop-nav" aria-label="Primary navigation">
+          <button class="nav-tab active" data-view="signal">Signal</button>
+          <button class="nav-tab" data-view="calc">Risk Wall</button>
+          <button class="nav-tab" data-view="exam">History</button>
+          <button class="nav-tab" data-view="settings">Settings</button>
+        </nav>
+
+        <div class="topbar-actions">
+          <span class="session-pill" id="session-pill">London</span>
+          <button class="btn btn-icon" id="theme-toggle" aria-label="Toggle dark mode">Dark</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="main">
+      <!-- Emergency KILL Banner -->
+      <div class="kill-banner" id="kill-banner">
+        <span>KILL SWITCH ACTIVE — Signals halted.</span>
+        <button class="btn btn-icon" id="banner-unkill" style="border-color:currentColor;background:transparent;color:inherit;">Resume</button>
+      </div>
+
+      <!-- VIEW 1: SIGNAL -->
+      <section class="view active stack" id="view-signal">
+        <div class="hero">
+          <div class="hero-top">
+            <span class="pair-label">XAUUSD · 4h/1h → 15m → 5m</span>
+            <span class="badge" id="sig-status-badge">WAITING FOR SETUP</span>
+          </div>
+
+          <div class="signal-row">
+            <h1 class="signal-action" id="sig-action">HOLD</h1>
+            <div class="signal-price mono" id="sig-price">$3,540.58</div>
+          </div>
+
+          <div class="score-wrap">
+            <div class="score-head">
+              <span>Setup Readiness</span>
+              <strong class="mono" id="sig-score-label">50 / 100</strong>
+            </div>
+            <div class="score-track">
+              <div class="score-fill" id="sig-score-fill" style="width:50%;"></div>
+            </div>
+          </div>
+
+          <p class="hero-reason" id="sig-reason">4h and 1h trends are aligned BULLISH. Waiting for 15m pullback zone and 5m confirmation candle.</p>
+
+          <div class="timer-strip">
+            <div>
+              <div class="row-label">Next 5m Candle Close</div>
+              <div class="row-sub" id="auto-watch-label">Auto-scan OFF</div>
+            </div>
+            <div class="timer-val mono" id="candle-timer">--:--</div>
+          </div>
+
+          <div class="metrics-grid">
+            <div class="metric">
+              <div class="metric-label">Stop-Loss</div>
+              <div class="metric-value mono" id="sig-sl">—</div>
+            </div>
+            <div class="metric">
+              <div class="metric-label">Take-Profit</div>
+              <div class="metric-value mono" id="sig-tp">—</div>
+            </div>
+            <div class="metric">
+              <div class="metric-label">Lot (0.5%)</div>
+              <div class="metric-value mono" id="sig-lot">0.000</div>
+            </div>
+            <div class="metric">
+              <div class="metric-label">Target R:R</div>
+              <div class="metric-value mono" id="sig-rr">1:1.80</div>
+            </div>
+          </div>
+
+          <div class="btn-row">
+            <button class="btn btn-primary" id="btn-scan">Scan Now</button>
+            <button class="btn" id="btn-copy">Copy Alert</button>
+            <button class="btn btn-full" id="btn-to-calc">Send to Risk Wall Calculator</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">4-Step Signal Checklist</h2>
+            <span class="badge badge-outline" id="sig-mood-badge">CALM</span>
+          </div>
+          <div class="list">
+            <div class="list-row">
+              <div>
+                <div class="row-label">1. 4h Trend</div>
+                <div class="row-sub">Major direction gate</div>
+              </div>
+              <div class="row-val mono" id="mtf-4h">BULLISH</div>
+            </div>
+            <div class="list-row">
+              <div>
+                <div class="row-label">2. 1h Trend</div>
+                <div class="row-sub">Must agree with 4h</div>
+              </div>
+              <div class="row-val mono" id="mtf-1h">BULLISH</div>
+            </div>
+            <div class="list-row">
+              <div>
+                <div class="row-label">3. 15m Pullback Zone</div>
+                <div class="row-sub" id="mtf-15m-sub">Value zone near EMA20</div>
+              </div>
+              <div class="row-val mono" id="mtf-15m">WAITING</div>
+            </div>
+            <div class="list-row">
+              <div>
+                <div class="row-label">4. 5m Entry Trigger</div>
+                <div class="row-sub">Confirmation candle close</div>
+              </div>
+              <div class="row-val mono" id="mtf-5m">NO TRIGGER</div>
+            </div>
+            <div class="list-row">
+              <div>
+                <div class="row-label">Data Source</div>
+                <div class="row-sub" id="sig-updated">Local snapshot</div>
+              </div>
+              <div class="row-val mono" id="sig-origin">SIMULATED</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 2: RISK WALL & CALCULATOR -->
+      <section class="view stack" id="view-calc">
+        <div class="two-col">
+          <div class="card">
+            <div class="card-header">
+              <h2 class="card-title">Manual Trade Inputs</h2>
+              <span class="badge">XAUUSD · 100 oz/lot</span>
+            </div>
+            <div class="form-grid">
+              <div class="field">
+                <label for="calc-action">Action</label>
+                <select id="calc-action">
+                  <option value="BUY">BUY (Long)</option>
+                  <option value="SELL">SELL (Short)</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="calc-mood">Market Mood</label>
+                <select id="calc-mood">
+                  <option value="CALM">CALM</option>
+                  <option value="RANGING">RANGING</option>
+                  <option value="NERVOUS">NERVOUS (Half)</option>
+                  <option value="FREE FALL">FREE FALL</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="calc-equity">Account ($)</label>
+                <input id="calc-equity" class="mono" type="number" inputmode="decimal" value="10000" min="100" step="100" />
+              </div>
+              <div class="field">
+                <label for="calc-risk">Risk / Trade (%)</label>
+                <input id="calc-risk" class="mono" type="number" inputmode="decimal" value="0.5" min="0" max="10" step="0.1" />
+              </div>
+              <div class="field">
+                <label for="calc-entry">Entry ($)</label>
+                <input id="calc-entry" class="mono" type="number" inputmode="decimal" value="3540.50" min="0" step="0.1" />
+              </div>
+              <div class="field">
+                <label for="calc-sl">Stop-Loss ($)</label>
+                <input id="calc-sl" class="mono" type="number" inputmode="decimal" value="3530.50" min="0" step="0.1" />
+              </div>
+              <div class="field">
+                <label for="calc-tp">Take-Profit ($)</label>
+                <input id="calc-tp" class="mono" type="number" inputmode="decimal" value="3558.50" min="0" step="0.1" />
+              </div>
+              <div class="field">
+                <label for="calc-age">Feed Age (sec)</label>
+                <input id="calc-age" class="mono" type="number" inputmode="numeric" value="10" min="0" step="5" />
+              </div>
+              <div class="field">
+                <label for="calc-day">Daily P&amp;L (%)</label>
+                <input id="calc-day" class="mono" type="number" inputmode="decimal" value="0" min="-20" max="20" step="0.2" />
+              </div>
+              <div class="field">
+                <label for="calc-dd">Drawdown (%)</label>
+                <input id="calc-dd" class="mono" type="number" inputmode="decimal" value="0" min="0" max="50" step="0.5" />
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h2 class="card-title">Risk Wall Verdict</h2>
+              <span class="badge badge-solid" id="calc-verdict">APPROVED</span>
+            </div>
+
+            <div class="metrics-grid" style="grid-template-columns:repeat(2,1fr);">
+              <div class="metric">
+                <div class="metric-label">Standard Lots</div>
+                <div class="metric-value mono" id="out-lots">0.050</div>
+              </div>
+              <div class="metric">
+                <div class="metric-label">Ounces (XAU)</div>
+                <div class="metric-value mono" id="out-oz">5.00</div>
+              </div>
+              <div class="metric">
+                <div class="metric-label">Max Loss ($)</div>
+                <div class="metric-value mono" id="out-risk">$50.00</div>
+              </div>
+              <div class="metric">
+                <div class="metric-label">R:R Ratio</div>
+                <div class="metric-value mono" id="out-rr">1:1.80</div>
+              </div>
+            </div>
+
+            <div class="list" id="rw-list"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 3: HISTORY & STATS -->
+      <section class="view stack" id="view-exam">
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">Recent Scans Log</h2>
+            <button class="btn btn-icon" id="btn-clear-history">Clear</button>
+          </div>
+          <div class="list" id="history-list">
+            <div class="notice">Tap <strong>Scan Now</strong> on the Signal tab to record scans here.</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">Honest MTF Backtest</h2>
+            <span class="badge" id="stat-origin">SIMULATED</span>
+          </div>
+          <div class="metrics-grid">
+            <div class="metric">
+              <div class="metric-label">Win Rate</div>
+              <div class="metric-value mono" id="stat-wr">25.00%</div>
+            </div>
+            <div class="metric">
+              <div class="metric-label">Trades (W/L)</div>
+              <div class="metric-value mono" id="stat-wl">12 (3/9)</div>
+            </div>
+            <div class="metric">
+              <div class="metric-label">Profit Factor</div>
+              <div class="metric-value mono" id="stat-pf">0.27</div>
+            </div>
+            <div class="metric">
+              <div class="metric-label">Max DD</div>
+              <div class="metric-value mono" id="stat-dd">1.73%</div>
+            </div>
+          </div>
+          <div class="notice">
+            <strong>Best Gold Hours (Thailand Time):</strong> London–NY overlap <strong>19:00–23:00 ICT</strong> usually gives the cleanest trends and tightest spreads. Avoid forcing trades in choppy late-Asian hours.
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">Safety Stress Test</h2>
+            <span class="badge badge-solid">8 / 8 CAUGHT</span>
+          </div>
+          <div class="list" id="stress-list"></div>
+        </div>
+      </section>
+
+      <!-- VIEW 4: SETTINGS -->
+      <section class="view stack" id="view-settings">
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">Install on iPhone 13</h2>
+            <span class="badge badge-outline">SAFARI</span>
+          </div>
+          <div class="list">
+            <div class="list-row">
+              <div>
+                <div class="row-label">1. Open in Safari</div>
+                <div class="row-sub">Connect iPhone 13 to the same Wi-Fi as your PC and open <code>http://&lt;PC-IP&gt;:8080</code></div>
+              </div>
+            </div>
+            <div class="list-row">
+              <div>
+                <div class="row-label">2. Tap Share → Add to Home Screen</div>
+                <div class="row-sub">Launches full-screen with no browser bars, just like a native iOS app.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">Automation &amp; Safety</h2>
+            <span class="badge" id="kill-state-badge">OFF</span>
+          </div>
+          <div class="toggle-row" style="border-bottom:1px solid var(--line);padding-bottom:12px;">
+            <div>
+              <div class="row-label">Auto-Scan Every 5m Close</div>
+              <div class="row-sub">Refreshes signals automatically when a new 5m candle closes.</div>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="autoscan-toggle" />
+              <span class="slider"></span>
+            </label>
+          </div>
+          <div class="toggle-row" style="padding-top:12px;">
+            <div>
+              <div class="row-label">Emergency Kill Switch</div>
+              <div class="row-sub">Immediately halts all manual signals (<code>KILL</code> file).</div>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="kill-toggle" />
+              <span class="slider"></span>
+            </label>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">Account Defaults</h2>
+          </div>
+          <div class="form-grid" style="margin-bottom:14px;">
+            <div class="field">
+              <label for="set-equity">Account Size ($)</label>
+              <input id="set-equity" class="mono" type="number" inputmode="decimal" value="10000" min="100" step="100" />
+            </div>
+            <div class="field">
+              <label for="set-risk">Max Risk (%)</label>
+              <input id="set-risk" class="mono" type="number" inputmode="decimal" value="0.5" min="0.1" max="5" step="0.1" />
+            </div>
+          </div>
+          <div class="btn-row">
+            <button class="btn btn-primary btn-full" id="btn-save-settings">Save Preferences</button>
+          </div>
+        </div>
+      </section>
+
+      <footer class="footer-note">
+        <span>Manual signal-only · Zero auto-trading</span>
+        <span>Not financial advice.</span>
+      </footer>
+    </main>
+
+    <!-- Mobile Bottom Navigation -->
+    <nav class="bottom-nav" aria-label="Mobile navigation">
+      <button class="bottom-tab active" data-view="signal">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg>
+        Signal
+      </button>
+      <button class="bottom-tab" data-view="calc">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+        Risk Wall
+      </button>
+      <button class="bottom-tab" data-view="exam">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 15"/></svg>
+        History
+      </button>
+      <button class="bottom-tab" data-view="settings">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        Settings
+      </button>
+    </nav>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  </div>
+
+  <script src="./engine.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
