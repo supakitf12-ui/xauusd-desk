@@ -269,12 +269,19 @@ window.XAUEngine = (() => {
 
     const stopDist = Math.max(1.5 * atr5[i5], livePrice * 0.0008);
     const tpRR = 1.8;
+    const planSide = (t4h === t1h && (t4h === "BULLISH" || t4h === "BEARISH")) ? (t4h === "BULLISH" ? "BUY" : "SELL") : null;
     const sl = action === "BUY" ? livePrice - stopDist : action === "SELL" ? livePrice + stopDist : null;
     const tp = action === "BUY" ? livePrice + stopDist * tpRR : action === "SELL" ? livePrice - stopDist * tpRR : null;
     const effRiskPct = mood === "NERVOUS" ? riskPct * 0.5 : riskPct;
     const riskUsd = accountSize * (effRiskPct / 100);
+    const planEntry = action !== "HOLD" ? livePrice : (planSide ? e15f[e15f.length - 1] : livePrice);
+    const planSl = planSide === "BUY" ? planEntry - stopDist : planSide === "SELL" ? planEntry + stopDist : null;
+    const planTp = planSide === "BUY" ? planEntry + stopDist * tpRR : planSide === "SELL" ? planEntry - stopDist * tpRR : null;
     const oz = sl ? riskUsd / stopDist : 0;
     const lots = oz / 100;
+    const planOz = planSide ? riskUsd / stopDist : 0;
+    const planLots = planOz / 100;
+    const rewardUsd = planSide ? riskUsd * tpRR : 0;
 
     let score = 0;
     if (t4h === "BULLISH" || t4h === "BEARISH") score += 25;
@@ -297,8 +304,18 @@ window.XAUEngine = (() => {
         ema20_15m: Number(e15f[e15f.length - 1].toFixed(2)),
         ema20_5m: Number(e5f[e5f.length - 1].toFixed(2)),
         atr_15m: Number(atr15[atr15.length - 1].toFixed(2)),
+        dist_15m: Number(dist15.toFixed(2)),
+        zone_thresh: Number(zoneThresh.toFixed(2)),
+        stop_dist: Number(stopDist.toFixed(2)),
         stop_loss: sl ? Number(sl.toFixed(2)) : null,
         take_profit: tp ? Number(tp.toFixed(2)) : null,
+        plan_side: planSide,
+        plan_entry: Number(planEntry.toFixed(2)),
+        plan_sl: planSl ? Number(planSl.toFixed(2)) : null,
+        plan_tp: planTp ? Number(planTp.toFixed(2)) : null,
+        plan_oz: Number(planOz.toFixed(3)),
+        plan_lots: Number(planLots.toFixed(3)),
+        reward_usd: Number(rewardUsd.toFixed(2)),
         rr_ratio: tpRR,
         suggested_oz: Number(oz.toFixed(3)),
         suggested_lots: Number(lots.toFixed(3)),

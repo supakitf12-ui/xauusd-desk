@@ -218,7 +218,6 @@
     $("kill-banner").classList.toggle("active", killed);
     $("kill-toggle").checked = killed;
     $("autoscan-toggle").checked = state.autoScan;
-    $("auto-watch-label").textContent = state.autoScan ? "Auto-scan ON (5m close)" : "Auto-scan OFF";
     $("kill-state-badge").textContent = killed ? "ACTIVE" : "OFF";
     $("kill-state-badge").className = killed ? "badge badge-solid" : "badge";
 
@@ -238,31 +237,65 @@
       statusText = "KILL SWITCH ACTIVE";
       statusClass = "badge badge-solid";
     } else if (latest.action === "BUY" || latest.action === "SELL") {
-      statusText = latest.risk_approved ? "APPROVED · MANUAL" : "BLOCKED BY RISK WALL";
+      statusText = latest.risk_approved ? `READY TO ${latest.action}` : "BLOCKED BY RISK WALL";
       statusClass = latest.risk_approved ? "badge badge-solid" : "badge badge-outline";
     }
     $("sig-status-badge").textContent = statusText;
     $("sig-status-badge").className = statusClass;
 
-    $("sig-sl").textContent = latest.stop_loss ? `$${Number(latest.stop_loss).toFixed(2)}` : "—";
-    $("sig-tp").textContent = latest.take_profit ? `$${Number(latest.take_profit).toFixed(2)}` : "—";
-    $("sig-lot").textContent = Number(latest.suggested_lots || 0).toFixed(3);
-    $("sig-rr").textContent = `1:${Number(latest.rr_ratio || 1.8).toFixed(2)}`;
-    $("sig-mood-badge").textContent = latest.mood || "—";
+    $("auto-watch-label").innerHTML = `${state.autoScan ? "Auto-scan ON" : "Auto-scan OFF"} · <span id="sig-origin">${
+      String(state.data.origin || latest.data_origin || "OFFLINE").includes("BINANCE")
+        ? "LIVE · BINANCE"
+        : String(state.data.origin || latest.data_origin || "OFFLINE").includes("KRAKEN")
+          ? "LIVE · KRAKEN"
+          : String(state.data.origin || latest.data_origin || "OFFLINE")
+    }</span>`;
+    $("sig-updated").textContent = state.lastScanIct
+      ? `Scanned: ${state.lastScanIct} ICT`
+      : (latest.timestamp_utc ? `Bar: ${latest.timestamp_utc.replace("T", " ").slice(0, 16)} UTC` : "Tap Scan Now for live price");
 
-    $("mtf-4h").textContent = latest.trend_4h || "—";
-    $("mtf-1h").textContent = latest.trend_1h || "—";
-    $("mtf-15m").textContent = String(latest.zone_15m || "WAITING").split(" (")[0];
-    $("mtf-15m-sub").textContent = latest.ema20_15m ? `EMA20 zone: $${Number(latest.ema20_15m).toFixed(2)}` : "Value zone near EMA20";
-    $("mtf-5m").textContent = latest.action === "HOLD" ? "NO TRIGGER" : "CONFIRMED";
-    const rawOrigin = String(state.data.origin || latest.data_origin || "OFFLINE");
-    const shortOrigin = rawOrigin.includes("BINANCE") ? "LIVE · BINANCE" : rawOrigin.includes("KRAKEN") ? "LIVE · KRAKEN" : rawOrigin;
-    $("sig-origin").textContent = shortOrigin;
-    if (state.lastScanIct) {
-      $("sig-updated").textContent = `Scanned: ${state.lastScanIct} ICT`;
-    } else {
-      $("sig-updated").textContent = latest.timestamp_utc ? `Bar: ${latest.timestamp_utc.replace("T", " ").slice(0, 16)} UTC` : "Tap Scan Now for live price";
-    }
+    // Full 1-Page Trade Plan (active when BUY/SELL, projected EMA20 zone plan when HOLD)
+    const isLiveSignal = !killed && (latest.action === "BUY" || latest.action === "SELL");
+    const planSide = isLiveSignal ? latest.action : (latest.plan_side || null);
+    const pEntry = isLiveSignal ? latest.entry_price : (latest.plan_entry || latest.entry_price);
+    const pSl = isLiveSignal ? latest.stop_loss : latest.plan_sl;
+    const pTp = isLiveSignal ? latest.take_profit : latest.plan_tp;
+    const pLots = isLiveSignal ? latest.suggested_lots : (latest.plan_lots || 0);
+    const pOz = isLiveSignal ? latest.suggested_oz : (latest.plan_oz || 0);
+    const pRisk = Number(latest.risk_usd || (state.equity * (state.riskPct / 100)));
+    const pReward = Number(latest.reward_usd || (pRisk * Number(latest.rr_ratio || 1.8)));
+
+    $("plan-title").textContent = isLiveSignal
+      ? `ACTIVE ${latest.action} PLAN`
+      : (planSide ? `NEXT ${planSide} PLAN (WAIT ZONE)` : "NO TREND ALIGNMENT");
+    $("plan-entry-label").textContent = isLiveSignal ? "Entry Now" : (planSide ? "Entry Zone" : "Live Price");
+    $("sig-entry-zone").textContent = pEntry ? `$${Number(pEntry).toFixed(2)}` : "—";
+    $("sig-sl").textContent = pSl ? `$${Number(pSl).toFixed(2)}` : "—";
+    $("sig-tp").textContent = pTp ? `$${Number(pTp).toFixed(2)}` : "—";
+    $("sig-lot").textContent = Number(pLots || 0).toFixed(3);
+    $("sig-oz").textContent = `${Number(pOz || 0).toFixed(3)} oz`;
+    $("sig-rr-num").textContent = Number(latest.rr_ratio || 1.8).toFixed(2);
+    $("sig-risk-sub").textContent = `${Number(latest.risk_pct || state.riskPct).toFixed(2)}% risk on $${Number(state.equity).toLocaleString()}`;
+    $("sig-risk-reward").textContent = planSide ? `-$${pRisk.toFixed(2)} / +$${pReward.toFixed(2)}` : "—";
+    $("sig-mood-badge").textContent = latest.mood || "—";
+    $("plan-dir-badge").textContent = isLiveSignal ? `${latest.action} READY` : (planSide ? `BIAS: ${planSide}` : "FLAT");
+    $("plan-dir-badge").className = isLiveSignal ? "badge badge-solid" : "badge";
+
+    const t4ok = latest.trend_4h === "BULLISH" || latest.trend_4h === "BEARISH";
+    const t1ok = t4ok && latest.trend_1h === latest.trend_4h;
+    const zOk = Boolean(latest.in_zone_15m) || String(latest.zone_15m || "").startsWith("IN ZONE");
+    const c5ok = isLiveSignal;
+
+    $("mtf-4h").textContent = `${t4ok ? "✓" : "○"} ${latest.trend_4h || "—"}`;
+    $("mtf-1h").textContent = `${t1ok ? "✓" : "○"} ${latest.trend_1h || "—"}`;
+    $("mtf-15m").textContent = `${zOk ? "✓ IN ZONE" : "○ WAITING"}`;
+    $("mtf-15m-sub").textContent = latest.ema20_15m
+      ? `EMA20: $${Number(latest.ema20_15m).toFixed(2)}${latest.dist_15m != null ? ` (dist $${Number(latest.dist_15m).toFixed(2)})` : ""}`
+      : "Value zone near EMA20";
+    $("mtf-5m").textContent = c5ok ? "✓ CONFIRMED" : "○ WAITING";
+    $("mtf-5m-sub").textContent = latest.ema20_5m
+      ? `5m EMA20: $${Number(latest.ema20_5m).toFixed(2)}`
+      : "Wait for close reclaim";
 
     $("stat-origin").textContent = state.data.origin || "SIMULATED";
     $("stat-wr").textContent = `${Number(bt.win_rate_pct || 0).toFixed(2)}%`;

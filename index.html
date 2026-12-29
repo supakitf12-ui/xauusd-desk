@@ -47,7 +47,7 @@
         <button class="btn btn-icon" id="banner-unkill" style="border-color:currentColor;background:transparent;color:inherit;">Resume</button>
       </div>
 
-      <!-- VIEW 1: SIGNAL -->
+      <!-- VIEW 1: ALL-IN-ONE 1-PAGE BUY/SELL SIGNAL -->
       <section class="view active stack" id="view-signal">
         <div class="hero">
           <div class="hero-top">
@@ -62,7 +62,7 @@
 
           <div class="score-wrap">
             <div class="score-head">
-              <span>Setup Readiness</span>
+              <span>Signal Readiness</span>
               <strong class="mono" id="sig-score-label">50 / 100</strong>
             </div>
             <div class="score-track">
@@ -70,17 +70,37 @@
             </div>
           </div>
 
-          <p class="hero-reason" id="sig-reason">4h and 1h trends are aligned BULLISH. Waiting for 15m pullback zone and 5m confirmation candle.</p>
+          <p class="hero-reason" id="sig-reason">4h and 1h trends agree — waiting for 15m pullback zone and 5m confirmation candle.</p>
 
           <div class="timer-strip">
             <div>
-              <div class="row-label">Next 5m Candle Close</div>
-              <div class="row-sub" id="auto-watch-label">Auto-scan OFF</div>
+              <div class="row-label" id="sig-updated">Tap Scan Now for live price</div>
+              <div class="row-sub" id="auto-watch-label">Auto-scan OFF · <span id="sig-origin">SIMULATED</span></div>
             </div>
-            <div class="timer-val mono" id="candle-timer">--:--</div>
+            <div style="text-align:right;">
+              <div class="row-sub">5m Close</div>
+              <div class="timer-val mono" id="candle-timer">--:--</div>
+            </div>
+          </div>
+
+          <div class="btn-row">
+            <button class="btn btn-primary" id="btn-scan">Scan Now</button>
+            <button class="btn" id="btn-copy">Copy Signal</button>
+          </div>
+        </div>
+
+        <!-- Complete Trade Plan Card (Always visible on Page 1) -->
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title" id="plan-title">Next Trade Plan</h2>
+            <span class="badge badge-outline" id="sig-mood-badge">CALM</span>
           </div>
 
           <div class="metrics-grid">
+            <div class="metric">
+              <div class="metric-label" id="plan-entry-label">Entry Zone</div>
+              <div class="metric-value mono" id="sig-entry-zone">$3,522.46</div>
+            </div>
             <div class="metric">
               <div class="metric-label">Stop-Loss</div>
               <div class="metric-value mono" id="sig-sl">—</div>
@@ -90,88 +110,67 @@
               <div class="metric-value mono" id="sig-tp">—</div>
             </div>
             <div class="metric">
-              <div class="metric-label">Lot (0.5%)</div>
+              <div class="metric-label">Lot Size</div>
               <div class="metric-value mono" id="sig-lot">0.000</div>
-            </div>
-            <div class="metric">
-              <div class="metric-label">Target R:R</div>
-              <div class="metric-value mono" id="sig-rr">1:1.80</div>
             </div>
           </div>
 
-          <div class="btn-row">
-            <button class="btn btn-primary" id="btn-scan">Scan Now</button>
-            <button class="btn" id="btn-copy">Copy Alert</button>
-            <button class="btn btn-full" id="btn-to-calc">Send to Risk Wall Calculator</button>
+          <div class="list">
+            <div class="list-row">
+              <div>
+                <div class="row-label">Risk / Reward (1:<span id="sig-rr-num">1.80</span>)</div>
+                <div class="row-sub" id="sig-risk-sub">0.50% account risk cap</div>
+              </div>
+              <div class="row-val mono" id="sig-risk-reward">-$50.00 / +$90.00</div>
+            </div>
+            <div class="list-row">
+              <div>
+                <div class="row-label">Position Size</div>
+                <div class="row-sub">1 standard lot = 100 oz</div>
+              </div>
+              <div class="row-val mono" id="sig-oz">0.000 oz</div>
+            </div>
+          </div>
+
+          <div class="btn-row" style="margin-top:14px;">
+            <button class="btn btn-full" id="btn-to-calc">Adjust in Risk Wall Calculator</button>
           </div>
         </div>
 
+        <!-- Plain-English 4-Step Signal Details -->
         <div class="card">
           <div class="card-header">
-            <h2 class="card-title">4-Step Signal Checklist</h2>
-            <span class="badge badge-outline" id="sig-mood-badge">CALM</span>
+            <h2 class="card-title">Signal Details (4 Rules)</h2>
+            <span class="badge" id="plan-dir-badge">WATCHING</span>
           </div>
           <div class="list">
             <div class="list-row">
               <div>
-                <div class="row-label">1. 4h Trend</div>
-                <div class="row-sub">Major direction gate</div>
+                <div class="row-label">1. 4h Major Trend</div>
+                <div class="row-sub">EMA20 vs EMA50 direction</div>
               </div>
               <div class="row-val mono" id="mtf-4h">BULLISH</div>
             </div>
             <div class="list-row">
               <div>
-                <div class="row-label">2. 1h Trend</div>
-                <div class="row-sub">Must agree with 4h</div>
+                <div class="row-label">2. 1h Confirm Trend</div>
+                <div class="row-sub">Must match 4h trend</div>
               </div>
               <div class="row-val mono" id="mtf-1h">BULLISH</div>
             </div>
             <div class="list-row">
               <div>
                 <div class="row-label">3. 15m Pullback Zone</div>
-                <div class="row-sub" id="mtf-15m-sub">Value zone near EMA20</div>
+                <div class="row-sub" id="mtf-15m-sub">EMA20 zone: $3,522.46</div>
               </div>
               <div class="row-val mono" id="mtf-15m">WAITING</div>
             </div>
             <div class="list-row">
               <div>
-                <div class="row-label">4. 5m Entry Trigger</div>
-                <div class="row-sub">Confirmation candle close</div>
+                <div class="row-label">4. 5m Entry Candle</div>
+                <div class="row-sub" id="mtf-5m-sub">Wait for close reclaim</div>
               </div>
               <div class="row-val mono" id="mtf-5m">NO TRIGGER</div>
-            </div>
-            <div class="list-row">
-              <div>
-                <div class="row-label">Data Source</div>
-                <div class="row-sub" id="sig-updated">Local snapshot</div>
-              </div>
-              <div class="row-val mono" id="sig-origin">SIMULATED</div>
-            </div>
-          </div>
-        </div>
-
-        <div class="card">
-          <div class="card-header">
-            <h2 class="card-title">How to Use (3 Steps)</h2>
-          </div>
-          <div class="list">
-            <div class="list-row">
-              <div>
-                <div class="row-label">1. Tap Scan Now</div>
-                <div class="row-sub">Best right when the 5m timer hits 00:00 (pulls live gold proxy).</div>
-              </div>
-            </div>
-            <div class="list-row">
-              <div>
-                <div class="row-label">2. Follow HOLD / BUY / SELL</div>
-                <div class="row-sub">Only enter when 4h + 1h agree, 15m is in zone, and 5m confirms.</div>
-              </div>
-            </div>
-            <div class="list-row">
-              <div>
-                <div class="row-label">3. Check Risk Wall &amp; Place Manually</div>
-                <div class="row-sub">Tap <strong>Send to Risk Wall Calculator</strong> to get exact lot size, SL, and TP.</div>
-              </div>
             </div>
           </div>
         </div>
